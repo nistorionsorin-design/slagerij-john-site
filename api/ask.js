@@ -20,6 +20,9 @@
 // Row 11h (audit 11.11): an assortment or category question gets its bank answer first and the category lookup up front;
 // the reason of a fallback goes on the row as one word of the list (`why`: check:number · timeout · cap …), through
 // qa_ask_log_v3 (docs/sql/qa-asks-11h.sql), falling back to _v2, then qa_ask_log, without an error anywhere.
+// Row 11o: a wording reason names its rule (`check:wording:per`); a second answer that failed only on a repairable
+// wording rule (maker · per · pass_on · self_fix · kilo_site) is repaired and stands when every check passes again —
+// no fallback, `why` = `fix:wording:<rule>` on the row (lookups.js repairWording).
 // The server's own checks (§11.7): in — ≤ 500 characters, e-mail addresses and digit runs of 9+ cut, the context
 // whitelisted (assistant-sections.json, products.json ids), 12 turns of history, 20 messages a conversation; the
 // allergen gate (no model call; the §4 text word for word); out — every price, percentage, hour, date, distance and
@@ -43,7 +46,7 @@ import { prepare, ask as engineAsk, newState, kit } from '../src/lib/assistant/e
 import { prepareOrder } from '../src/lib/assistant/order.js';
 import { words as normWords } from '../src/lib/assistant/normalize.js';
 import { fill, reply as newReply, handoff as handoffActs } from '../src/lib/assistant/say.js';
-import { SYSTEM, TERMINAL, toolsFor, session, familyOf, saidNo, asksWhatItIs, allowedOf, numberCheck, textCheck, wordingCheck, tidy, offerIn, offerAllowed, formCheck, rude, otherLang, asksToWhatsApp } from '../src/lib/assistant/lookups.js';
+import { SYSTEM, TERMINAL, toolsFor, session, familyOf, saidNo, asksWhatItIs, allowedOf, numberCheck, textCheck, wordingCheck, wordingRules, REPAIRABLE, repairWording, SENT, tidy, offerIn, offerAllowed, formCheck, rude, otherLang, asksToWhatsApp } from '../src/lib/assistant/lookups.js';
 import { nextFor, nqOf } from '../src/lib/assistant/next.js';
 import { AI_LAYER, DAILY_CAP, MAX_MESSAGES } from '../src/lib/assistant/ai.js';
 import { siteId, afterResponse } from '../src/lib/metrics.js';
@@ -274,7 +277,7 @@ async function callModel(messages, signal, onText, tools) {
 
 // ——— the turn ———
 
-const SENT = /[^.!?\n]*[.!?\n]+(\s|$)/g;
+// the sentence split (SENT) lives in lookups.js: the row-11o repair drops sentences by the same split
 const sentencesDone = (s) => {
   const out = [];
   let last = 0;
@@ -494,10 +497,25 @@ async function turn(request, m, send, log, site) {
       final = textNow;
       break;
     }
-    // row 11h (4): the second failure ends the turn with the failed check on the row („check:number”); (5) the first
-    // failure's kinds are kept for the retry count of the test run (not on the row)
-    if (retries >= 1) throw fail(`check:${why[0].k}`);
-    log.retry = [...new Set(why.map((x) => x.k))];
+    // row 11h (4): the second failure ends the turn with the failed check on the row („check:number”, row 11o:
+    // „check:wording:per”) — row 11o (2): unless every reason is a repairable wording rule and the repaired answer
+    // passes every check: then it stands, `fix:wording:<rule>` on the row, the box gets reset then done
+    if (retries >= 1) {
+      const fixed = repaired(textNow, why, S, allowedNow(), ix, L, foreign);
+      if (hooks.test) log.retryWhy = { ...(log.retryWhy ?? {}), second: { why: why.map((x) => `${x.k}: ${x.m}`), text: textNow }, ...(fixed ? { fix: fixed.why, repaired: fixed.text } : {}) };
+      if (!fixed) throw fail(`check:${why[0].k}`);
+      console.log(JSON.stringify({ event: 'ask', fix: fixed.why }));
+      log.why = fixed.why;
+      if (shown) {
+        send({ t: 'reset' });
+        shown = '';
+      }
+      final = fixed.text;
+      break;
+    }
+    // (5) the first failure's kinds are kept for the retry count of the test run (not on the row) — the kind only
+    // („wording”); its rule stands in the test run's own record below („wording:per: …”)
+    log.retry = [...new Set(why.map((x) => x.k.split(':')[0]))];
     // the test run's own record of the first answer (hooks.log only — never on the row, never in a log line)
     if (hooks.test) log.retryWhy = { why: why.map((x) => `${x.k}: ${x.m}`), text: textNow, tools: res.blocks.filter((b) => b.type === 'tool_use').map((b) => b.name) };
     retries++;
@@ -602,7 +620,8 @@ const strip = (b) => {
 
 /** what keeps an answer from the customer (§11.7 point 3): a figure on no lookup, a link or a scarcity word, an offer
  *  without its lookup or beside a handoff. Row 11h: each reason with its kind — the word after „check:” on the row
- *  (number · text · offer · form · wording · lang · empty); the model's retry gets the reasons' text. */
+ *  (number · text · offer · form · wording · lang · empty); row 11o: a wording reason's kind carries its rule
+ *  („wording:per”); the model's retry gets the reasons' text. */
 function checks(text, S, allowed) {
   const why = [];
   const add = (k, list) => {
@@ -620,11 +639,23 @@ function checks(text, S, allowed) {
   if (offer && S.handoff && (['complaint', 'allergy'].includes(S.handoff) || !factOf(offer))) add('offer', ['no offer in the same answer as a handoff']);
   add('form', formCheck(text, S.L));
   // row 11e (3): nothing passed on, no apology on a complaint, the order form only for its rows, no Romanian „per”;
-  // row 11h (3): no correction of an earlier list of its own, no per-kg price „on the site”
-  add('wording', wordingCheck(text, S, true));
+  // row 11h (3): no correction of an earlier list of its own, no per-kg price „on the site”; row 11o (1): the rule
+  for (const r of wordingRules(text, S, true)) why.push({ k: `wording:${r.rule}`, m: r.m });
   if (S.langCheck) add('lang', S.langCheck(text));
   if (!text && !S.draft) add('empty', ['no answer text: write the answer in words']);
   return why;
+}
+/** Row 11o (2): the second answer repaired — only when every reason is a wording rule of REPAIRABLE, and only when the
+ *  repaired text passes every check again (and keeps a sentence of its own); else null, the fallback as before. The
+ *  maker line is the bank's site-made-by answer in the reply's language; an answer in another language gets none. */
+function repaired(text, why, S, allowed, ix, L, foreign) {
+  const rules = why.map((x) => /^wording:([a-z_]+)$/.exec(x.k)?.[1] ?? null);
+  if (!rules.length || rules.some((r) => !r || !REPAIRABLE.has(r))) return null;
+  const lang = foreign && otherLang(text, 3) === foreign ? null : L;
+  const maker = (lang && ix.faq.find((e) => e.id === 'site-made-by')?.a?.[lang]) || null;
+  const fixed = repairWording(text, [...new Set(rules)], S, maker);
+  if (!fixed || checks(fixed, S, allowed).length) return null;
+  return { text: fixed, why: `fix:wording:${rules[0]}` };
 }
 /** the reason of a fallback as the row stores it (docs/sql/qa-asks-11h.sql): one word of the function's own list, the
  *  failed check after a colon; anything else (an API error type the list does not know) = „other”. Never text. */
@@ -664,7 +695,8 @@ const MISSING_MS = 15 * 60000;
 async function logRow(site, l) {
   const row = { p_site: site, p_lang: l.lang === 'nl' || l.lang === 'ro' ? l.lang : 'other', p_page: l.page, p_family: l.family, p_lookups: [...new Set(l.lookups)], p_in: l.in, p_out: l.out, p_cache: l.cache, p_model: l.model, p_fallback: l.fallback, p_offer: l.offer, p_handover: l.handover };
   const v2 = { ...row, p_shown: (l.shown ?? []).slice(0, 2), p_tapped: (l.tapped ?? []).slice(0, 40), p_first: !!l.first };
-  const v3 = { ...v2, p_why: l.fallback && l.why ? whyWord(l.why) : null };
+  // the reason with a fallback (check:… · timeout · cap …), and with a repaired answer (row 11o: fix:wording:<rule>)
+  const v3 = { ...v2, p_why: l.why && (l.fallback || /^fix:/.test(l.why)) ? whyWord(l.why) : null };
   if (hooks.log) return hooks.log({ ...v3, _write: l.write, _why: l.why, _retry: l.retry ?? null, _retryWhy: l.retryWhy ?? null }, l.id ?? null);
   try {
     for (const [name, args, memo] of [['qa_ask_log_v3', v3, 'v3'], ['qa_ask_log_v2', v2, 'v2']]) {

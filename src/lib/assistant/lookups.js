@@ -613,15 +613,20 @@ const SORRY = /\b(het spijt (me|ons)|sorry|excuses|excuseer|onze excuses|(imi|ne
 const PIG_NAMED = /kerstvarken|(heel|half) varken|porc de craciun|porc(ul)? intreg|jumatate de porc/;
 // (b) the order form, named
 const FORM_NAMED = /\bbestelbon\b|\bbestelformulier\b|\bonline bestel|\bbestel(t)?( u)? online\b|\bop de site bestel|\bbon(ul)? de comanda\b|\bbonul de pe site\b|\bbonul tau\b|\bformular(ul)?\b|\bcomanzi (online|pe site|de pe site)\b|\bcomanda (online|pe site|de pe site)\b/;
+// the Romanian „per” (folded text), and an answer that names Claude without its maker (D-64)
+const PER = /(^|[^a-z])per([^a-z]|$)/;
+const noMaker = (t) => /\bclaude\b/.test(t) && !/\bdangabriel advisory\b/.test(t);
 /** what the wording of an answer may not do (row 11e (3)); `final` adds what only a whole answer can show. Text in
- *  quotation marks is the customer's voice and is skipped. Returns the reasons, for the model's one retry. */
-export function wordingCheck(text, S, final = false) {
+ *  quotation marks is the customer's voice and is skipped. Row 11o (1): each reason with its rule id, one of the fixed
+ *  list pass_on · sorry · complaint · form · pig · per · self_fix · kilo_site · maker (on the row: check:wording:<rule>). */
+export function wordingRules(text, S, final = false) {
   const t = fold(unquoted(text));
   const why = [];
-  if (PASS_ON.some((re) => re.test(t))) why.push('you send nothing and reach no one: never say you pass it on, forward it, note it or put the customer through — say the customer reaches Georgiana with the buttons below');
+  const add = (rule, m) => why.push({ rule, m });
+  if (PASS_ON.some((re) => re.test(t))) add('pass_on', 'you send nothing and reach no one: never say you pass it on, forward it, note it or put the customer through — say the customer reaches Georgiana with the buttons below');
   if (S.handoff === 'complaint') {
-    if (SORRY.test(t)) why.push('a complaint: no apology of your own — the faq answer legal-complaint as it stands, and the buttons');
-    if (final && !/0466 18 64 57|info@slagerij-john\.be/.test(String(text))) why.push('a complaint: give the faq answer legal-complaint as it stands (the same day, a photo, the phone or the e-mail)');
+    if (SORRY.test(t)) add('sorry', 'a complaint: no apology of your own — the faq answer legal-complaint as it stands, and the buttons');
+    if (final && !/0466 18 64 57|info@slagerij-john\.be/.test(String(text))) add('complaint', 'a complaint: give the faq answer legal-complaint as it stands (the same day, a photo, the phone or the e-mail)');
   }
   if (FORM_NAMED.test(t)) {
     const facts = fold(S.results.join(' '));
@@ -629,17 +634,83 @@ export function wordingCheck(text, S, final = false) {
     // its entry among three is not enough: „hoe bestel ik?” lists it too)
     const pig = facts.includes('"christmas_pig"') || PIG_NAMED.test(fold(S.text ?? ''));
     const row = /"(products|colli)":\[\{/.test(facts) || !!S.draft || facts.includes('"holiday_menu"') || FORM_NAMED.test(facts);
-    if (pig || !row) why.push(pig ? 'the Christmas pig is ordered by WhatsApp or phone, as its answer says — not with the order form' : 'name the order form only for a product a lookup returned; otherwise the way to order as the lookup gives it');
+    if (pig) add('pig', 'the Christmas pig is ordered by WhatsApp or phone, as its answer says — not with the order form');
+    else if (!row) add('form', 'name the order form only for a product a lookup returned; otherwise the way to order as the lookup gives it');
   }
-  if (S.L === 'ro' && /(^|[^a-z])per([^a-z]|$)/.test(t)) why.push('Romanian: never "per" — "Colli John costă 100 €", "la kilogram", "de persoană"');
+  if (S.L === 'ro' && PER.test(t)) add('per', 'Romanian: never "per" — "Colli John costă 100 €", "la kilogram", "de persoană"');
   // row 11h (3): the audit's two faults (11.11) — an answer never corrects an earlier list of its own (hl-04), and a
   // price per kilogram is never „on the site” (hl-05; D-39: the counter's price is in the shop)
-  if (SELF_FIX.some((re) => re.test(t))) why.push('never call an earlier answer of yours incomplete or correct it: give the faq answer as it stands');
-  if (kiloOnSite(t, S.pricedNames ?? [])) why.push('a price per kilogram is never on the site: it is at the counter (only the colli, platters and dishes with a price stand on the site)');
+  if (SELF_FIX.some((re) => re.test(t))) add('self_fix', 'never call an earlier answer of yours incomplete or correct it: give the faq answer as it stands');
+  if (kiloOnSite(t, S.pricedNames ?? [])) add('kilo_site', 'a price per kilogram is never on the site: it is at the counter (only the colli, platters and dishes with a price stand on the site)');
   // row 11i (2): an answer that names Claude names its maker too (D-64; live 11.11, qa_asks id 92: „… construit pe
   // Claude.” with no maker) — on the whole answer only, so a first sentence with the maker and a second with Claude stream
-  if (final && /\bclaude\b/.test(t) && !/\bdangabriel advisory\b/.test(t)) why.push('you name Claude: name your maker too — the shop\'s automated assistant, made by DanGabriel Advisory and built on Claude ("DanGabriel Advisory" in full, never "Dan", "DG" or "DGA")');
+  if (final && noMaker(t)) add('maker', 'you name Claude: name your maker too — the shop\'s automated assistant, made by DanGabriel Advisory and built on Claude ("DanGabriel Advisory" in full, never "Dan", "DG" or "DGA")');
   return why;
+}
+/** the reasons as text — the model's one retry, the streaming check of api/ask.js (`.length`) */
+export function wordingCheck(text, S, final = false) {
+  return wordingRules(text, S, final).map((x) => x.m);
+}
+
+// ——— row 11o (2): the repair before the fallback ———
+/** the rules whose fault a repair takes out without changing what the customer is told. Never repaired: sorry ·
+ *  complaint · form · pig (a dropped sentence there could change it) and every check that is not wording. */
+export const REPAIRABLE = new Set(['maker', 'per', 'pass_on', 'self_fix', 'kilo_site']);
+/** the layer's sentence split (api/ask.js streams by it): a run up to . ! ? or a line end, with the space after it */
+export const SENT = /[^.!?\n]*[.!?\n]+(\s|$)/g;
+/** the text in sentences by SENT, nothing lost: a stretch SENT skips („€9.99”) stays with the sentence after it, the
+ *  unfinished rest is the last one — the pieces join back to the text */
+function sentencesOf(s) {
+  const out = [];
+  let last = 0;
+  for (const m of s.matchAll(SENT)) {
+    if (!m[0]) continue;
+    out.push(s.slice(last, m.index + m[0].length));
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push(s.slice(last));
+  return out;
+}
+// Romanian „per” → the lexicon's wording (the rule's own message): „de persoană”, „la kilogram”; outside quotation marks
+const PER_DE = /(?<![\p{L}\p{N}])(per)(\s+)(?=(?:persoană|persoana|persoane|om)(?![\p{L}]))/giu;
+const PER_LA = /(?<![\p{L}\p{N}])(per)(\s+)(?=(?:kilogram|kilo|kg)(?![\p{L}]))/giu;
+const cased = (word, to) => (word[0] === word[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to);
+function outsideQuotes(s, f) {
+  let out = '';
+  let last = 0;
+  for (const m of s.matchAll(QUOTED)) {
+    out += f(s.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
+  return out + f(s.slice(last));
+}
+const perFixed = (s) => outsideQuotes(s, (x) => x.replace(PER_DE, (_, p, sp) => cased(p, 'de') + sp).replace(PER_LA, (_, p, sp) => cased(p, 'la') + sp));
+/** Row 11o (2): a second answer that failed only on repairable wording rules (`rules`, their ids), repaired — or null.
+ *  per (Romanian) → „de” before persoană / persoane / om, „la” before kilogram / kilo / kg, any other „per” → its
+ *  sentence dropped · pass_on · self_fix · kilo_site → the sentence(s) the rule matches dropped · maker → `maker` (the
+ *  bank's site-made-by answer in the reply's language; null = another language: no repair) appended. Null as well when
+ *  none of the model's own sentences is left. The caller runs every check again on what comes back. */
+export function repairWording(text, rules, S, maker) {
+  const want = new Set(rules);
+  if (!want.size || [...want].some((r) => !REPAIRABLE.has(r))) return null;
+  const per = want.has('per') && S.L === 'ro';
+  const kept = sentencesOf(String(text))
+    .map((s) => (per ? perFixed(s) : s))
+    .filter((s) => {
+      const t = fold(unquoted(s));
+      if (per && PER.test(t)) return false;
+      if (want.has('pass_on') && PASS_ON.some((re) => re.test(t))) return false;
+      if (want.has('self_fix') && SELF_FIX.some((re) => re.test(t))) return false;
+      if (want.has('kilo_site') && kiloOnSite(t, S.pricedNames ?? [])) return false;
+      return true;
+    });
+  if (!kept.some((s) => /\p{L}/u.test(s))) return null;
+  let out = kept.join('').trim();
+  if (want.has('maker') && noMaker(fold(unquoted(out)))) {
+    if (!maker) return null;
+    out = `${out}${/[.!?…]["”»)]*$/.test(out) ? ' ' : '\n'}${maker}`;
+  }
+  return out;
 }
 // row 11h (3a): „Mijn vorige lijst was niet volledig, dus deze drie zijn de juiste.” (live 11.11) — the assistant's own
 // earlier answer named and corrected (folded text: lower case, no diacritics)
@@ -730,7 +801,8 @@ const FORM = {
   ro: /(?<!\p{L})(vă|va rog|dumneavoastră|dumneavoastra|dvs|sunați|sunati|scrieți|scrieti|puteți|puteti|doriți|doriti|vreți|vreti|aveți nevoie|treceți|treceti|comandați|comandati|vedeți|vedeti|alegeți|alegeti|mergeți|mergeti|găsiți|gasiti|luați|luati|plătiți|platiti|cumpărați|cumparati|ridicați|ridicati|contactați|contactati|verificați|verificati|întrebați|intrebati|spuneți|spuneti|trimiteți|trimiteti|completați|completati|veniți|veniti|faceți|faceti|aveți|aveti|știți|stiti|primiți|primiti|folosiți|folositi|încercați|incercati|rezervați|rezervati|lăsați|lasati|așteptați|asteptati|păstrați|pastrati|gătiți|gatiti|plasați|plasati|adăugați|adaugati|țineți|tineti)(?!\p{L})/iu,
 };
 // (text in quotation marks is the customer's voice — the bank's example questions „Aveți mici?” — and is skipped)
-const unquoted = (t) => String(t).replace(/„[^”“"]*[”“"]|“[^”]*”|"[^"]*"/g, ' ');
+const QUOTED = /„[^”“"]*[”“"]|“[^”]*”|"[^"]*"/g;
+const unquoted = (t) => String(t).replace(QUOTED, ' ');
 export const formCheck = (text, L) => (FORM[L]?.test(unquoted(text)) ? [L === 'ro' ? 'the Romanian answer must use tu (tu-form), never vă / dumneavoastră or the plural' : 'the Dutch answer must use u, never je / jij'] : []);
 // another language by its own small words — none of them a Dutch or Romanian word („is”, „we”, „me” are Dutch too),
 // the brand „Too Good To Go” left out (row 11c (c): English and French answered in their own language)
