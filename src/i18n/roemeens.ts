@@ -65,7 +65,7 @@ export const roemeensNl = {
   /** §5.25 regio line */
   region: {
     eyebrow: 'Ook voor',
-    text: 'Klanten uit Beernem, Tielt, Lichtervelde, Roeselare en Brugge komen voor onze mici naar Zwevezele; levering aan huis vanaf €50.',
+    text: 'Klanten uit Tielt, Roeselare en Brugge komen speciaal voor onze mici; levering aan huis vanaf €50.',
   },
 
   /** §5.15 FAQ heading; the four §5.25 items in faq.json pages.roemeens */
@@ -114,7 +114,7 @@ export const roemeensRo: typeof roemeensNl = {
 
   region: {
     eyebrow: 'Și pentru',
-    text: 'Vin la noi români din Beernem, Tielt, Lichtervelde, Roeselare și Brugge; livrare la domiciliu de la 50 €.',
+    text: 'Vin la noi români din Tielt, Roeselare și Brugge; livrare la domiciliu de la 50 €.',
   },
 
   /** §6 „Acasă” FAQ heading */

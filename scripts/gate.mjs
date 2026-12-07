@@ -474,6 +474,34 @@ if (built) {
     verdict('nl-u-form', e, `${md.length} NL content files + ${nlPages.length} built NL pages: no je/jij/jouw`);
   }
 
+  // 9b — P-24 place lists (row 22z; SEO bible P-24 + L-03 + C-14, lexicon §5.42): no visible text block names more than
+  // three places. Places = towns.json (59, Brugge · Beernem · Kortrijk · Gent among them) + those four by name, whole
+  // words only („Bruggestraat” is no Brugge). A block = p · li · dd · dt · h1–h6 · td · figcaption, and span · a as Cowork's
+  // ops/seo-run/p24-scan.py reads them on the live site (the same rule, so the gate and the weekly scan agree); a block
+  // with another block inside is read through its inner blocks. Structured data (areaServed), <head>, scripts are not text.
+  {
+    const e = [];
+    const places = [...new Set([...json('towns.json').towns.map((t) => t.place), 'Brugge', 'Beernem', 'Kortrijk', 'Gent'])];
+    const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // „-” stays bare: Sint-Joris, Maria-Aalter (u-flag)
+    const word = places.map((x) => [x, new RegExp(`(?<![\\p{L}\\p{N}])${esc(x)}(?![\\p{L}\\p{N}])`, 'u')]);
+    const BLOCK = /<(p|li|dd|dt|h[1-6]|figcaption|td|span|a)\b[^>]*>((?:(?!<(?:p|li|dd|dt|h[1-6]|div|section|ul|ol)\b)[\s\S])*?)<\/\1>/gi;
+    const unent = (s) => decode(s.replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))));
+    let blocks = 0;
+    for (const p of pages) {
+      const body = p.html.replace(/<(script|style|head|template)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+      const seen = new Set();
+      for (const m of body.matchAll(BLOCK)) {
+        const t = unent(m[2].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+        if (!t || seen.has(t)) continue;
+        seen.add(t);
+        blocks++;
+        const named = word.filter(([, re]) => re.test(t)).map(([x]) => x);
+        if (named.length > 3) e.push(`${p.file}: ${named.length} places (${named.join(', ')}) in «${t.slice(0, 140)}»`);
+      }
+    }
+    verdict('p24-place-lists', e, `${pages.length} pages, ${blocks} text blocks: none names more than three of ${places.length} places (lexicon §5.42)`);
+  }
+
   // 10 — 404, sitemap, robots
   {
     const e = [];

@@ -60,7 +60,7 @@ export const bbqNl = {
       },
       {
         name: 'Barbecue aan huis',
-        sub: 'met kok, regio Wingene, Tielt, Lichtervelde en Roeselare',
+        sub: 'met kok, regio Wingene, Tielt en Roeselare',
         price: 'offerte',
         unit: 'op aanvraag',
         ink: true,
@@ -159,7 +159,7 @@ export const bbqRo: typeof bbqNl = {
       },
       {
         name: 'Grătar la domiciliu',
-        sub: 'cu bucătar, zona Wingene, Tielt, Lichtervelde și Roeselare',
+        sub: 'cu bucătar, zona Wingene, Tielt și Roeselare',
         price: 'ofertă',
         unit: 'la cerere',
         ink: true,

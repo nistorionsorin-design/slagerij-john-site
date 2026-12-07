@@ -131,7 +131,7 @@ export const hero = {
   ro: {
     title: 'Măcelărie și magazin românesc în Zwevezele.',
     accent: 'Deschis și duminica.',
-    sub: 'Măcelăria John este măcelărie și magazin românesc în Zwevezele, lângă Tielt, Roeselare și Brugge: carne proaspătă zilnic, mici și cârnați de casă, afumături, platouri pentru grătar și petreceri. Deschis și duminica.',
+    sub: 'Măcelăria John este măcelărie și magazin românesc în Zwevezele, lângă Tielt și Roeselare: carne proaspătă zilnic, mici și cârnați de casă, afumături, platouri pentru grătar și petreceri. Deschis și duminica.',
     primary: 'Comandă pe WhatsApp',
     secondary: 'Comandă online',
     secondaryHref: '/ro/comanda',

@@ -19,7 +19,7 @@ export const traiteurNl = {
   accent: 'Ook barbecue aan huis, met kok.',
   /** §5.21 lead (27.10: „traiteur aan huis” + the Belgian / Romanian styles, Georgiana WhatsApp 11:29); its last sentence
    *  „— en verder, tot 200 km” = 20.10, D-46 (owners' form `home_bbq.max_km` 200) */
-  lead: 'Traiteur aan huis voor uw feest, op uw manier: Belgisch met buffet, hamburgers en barbecue ter plaatse, of Roemeens, per persoon op het bord geserveerd. Koude schotels, hapjes en buffetten, gourmet- en BBQ-pakketten, af te halen in Zwevezele of geleverd aan huis. En barbecue aan huis met kok, in de regio Wingene, Tielt, Lichtervelde en Roeselare — en verder, tot 200 km.',
+  lead: 'Traiteur aan huis voor uw feest, op uw manier: Belgisch met buffet, hamburgers en barbecue ter plaatse, of Roemeens, per persoon op het bord geserveerd. Koude schotels, hapjes en buffetten, gourmet- en BBQ-pakketten, af te halen in Zwevezele of geleverd aan huis. En barbecue aan huis met kok, in de regio Tielt en Roeselare — en verder, tot 200 km.',
   /** §5.3 primary (traiteur) → the form on this page; §5.3 secondary → tel: */
   primary: 'Vraag een offerte',
   call: 'Bel ons',
@@ -31,7 +31,7 @@ export const traiteurNl = {
       { name: 'Koude schotels', sub: 'per persoon, op uw aantal' },
       { name: 'BBQ-pakketten', sub: 'gemarineerd vlees, worst en mici, klaar voor de grill' },
       { name: 'Hapjes & feestschotels', sub: 'koud en warm, voor thuis' },
-      { name: 'Barbecue aan huis met kok', sub: 'regio Wingene, Tielt, Lichtervelde en Roeselare' },
+      { name: 'Barbecue aan huis met kok', sub: 'regio Wingene, Tielt en Roeselare' },
     ],
   },
 
@@ -125,11 +125,12 @@ export const traiteurNl = {
   },
 
   /** §5.21 Regio: the towns as text (§2.5 = areaServed, never city pages, L-03); the closing line carries the 200 km of
-   *  D-46 (20.10) — the towns and areaServed unchanged */
+   *  D-46 (20.10), unchanged — the line and the towns from §5.42 (01.12, P-24: at most three place names in one text
+   *  block; areaServed in entity.json unchanged) */
   region: {
     eyebrow: 'Regio',
-    line: 'Traiteur en barbecue aan huis in',
-    towns: ['Wingene', 'Zwevezele', 'Lichtervelde', 'Ruddervoorde', 'Tielt', 'Ardooie', 'Pittem', 'Torhout', 'Beernem', 'Roeselare'],
+    line: 'Traiteur en barbecue aan huis, onder meer in',
+    towns: ['Wingene', 'Tielt', 'Roeselare'],
     closing: 'Verder weg? Tot 200 km: vraag het ons.',
   },
 
@@ -154,7 +155,7 @@ export const traiteurRo: typeof traiteurNl = {
   eyebrow: 'Catering',
   h1: 'Catering românesc în Flandra de Vest.',
   accent: 'Botez, nuntă, aniversare sau un grătar cu bucătar, la tine acasă.',
-  lead: 'Traiteur, cum se spune aici, adică mâncare gătită la comandă pentru petrecerea ta. O facem pentru orice preferință: în stil belgian, cu bufet, hamburgeri și grătar la fața locului, sau în stil românesc, cu farfurii individuale. Platouri reci, aperitive și bufete, pachete gourmet și BBQ cu mici și cârnați de casă, de ridicat din Zwevezele sau livrate acasă. Și grătar la domiciliu cu bucătar, în zona Wingene, Tielt, Lichtervelde și Roeselare, și mai departe, până la 200 de km.', // 27.10 (§6 Catering lead, Georgiana 11:29); „până la 200 de km” 20.10, D-46
+  lead: 'Traiteur, cum se spune aici, adică mâncare gătită la comandă pentru petrecerea ta. O facem pentru orice preferință: în stil belgian, cu bufet, hamburgeri și grătar la fața locului, sau în stil românesc, cu farfurii individuale. Platouri reci, aperitive și bufete, pachete gourmet și BBQ cu mici și cârnați de casă, de ridicat din Zwevezele sau livrate acasă. Și grătar la domiciliu cu bucătar, în zona Tielt și Roeselare, și mai departe, până la 200 de km.', // 27.10 (§6 Catering lead, Georgiana 11:29); „până la 200 de km” 20.10, D-46
   primary: 'Cere o ofertă',
   call: 'Sună-ne',
 
@@ -164,7 +165,7 @@ export const traiteurRo: typeof traiteurNl = {
       { name: 'Platouri reci', sub: 'de persoană, pe numărul tău' },
       { name: 'Pachete BBQ', sub: 'carne marinată, cârnați și mici, gata pentru grătar' },
       { name: 'Aperitive și platouri festive', sub: 'reci și calde, pentru acasă' },
-      { name: 'Grătar la domiciliu, cu bucătar', sub: 'zona Wingene, Tielt, Lichtervelde și Roeselare' },
+      { name: 'Grătar la domiciliu, cu bucătar', sub: 'zona Wingene, Tielt și Roeselare' },
     ],
   },
 
@@ -241,8 +242,8 @@ export const traiteurRo: typeof traiteurNl = {
 
   region: {
     eyebrow: 'Zona',
-    line: 'Traiteur și grătar la domiciliu în',
-    towns: ['Wingene', 'Zwevezele', 'Lichtervelde', 'Ruddervoorde', 'Tielt', 'Ardooie', 'Pittem', 'Torhout', 'Beernem', 'Roeselare'],
+    line: 'Traiteur și grătar la domiciliu, printre altele în',
+    towns: ['Wingene', 'Tielt', 'Roeselare'],
     closing: 'Mai departe? Până la 200 de km: întreabă-ne.', // 20.10, D-46 (§6 Catering)
   },
 
