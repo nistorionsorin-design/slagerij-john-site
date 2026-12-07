@@ -548,12 +548,13 @@ if (built) {
         if (Number.isNaN(t) || t > Date.now() + 60_000) e.push(`sitemap ${loc}: lastmod ${lm} is not a past date`);
       }
     }
-    for (const l of locs) if (/^\/(wa|api|admin|bestelling)(\/|$)|\/404$/.test(new URL(l).pathname)) e.push(`sitemap lists ${l}`);
+    for (const l of locs) if (/^\/(wa|api|admin|bestelling|review)(\/|$)|\/404$/.test(new URL(l).pathname)) e.push(`sitemap lists ${l}`);
     const robots = existsSync(join(dist, 'robots.txt')) ? read(join(dist, 'robots.txt')) : '';
     const dis = [...robots.matchAll(/^Disallow:\s*(.*)$/gim)].map((m) => m[1].trim()).filter(Boolean);
-    if (dis.join(' ') !== '/wa /api/ /admin') e.push(`robots.txt Disallow = [${dis}] (want /wa, /api/, /admin)`);
+    // row 12d: /review (the 302 to Google's review box, api/review.js) is blocked like /wa
+    if (dis.join(' ') !== '/wa /api/ /admin /review') e.push(`robots.txt Disallow = [${dis}] (want /wa, /api/, /admin, /review)`);
     if (!/^Sitemap:\s*https:\/\/slagerij-john\.be\/sitemap-index\.xml/im.test(robots)) e.push('robots.txt lacks the Sitemap line');
-    verdict('404-sitemap-robots', e, `404 NL + RO built + noindex; sitemap = ${locs.length} built pages with hreflang pairs, ${dated} with a git lastmod; robots blocks /wa /api/ /admin`);
+    verdict('404-sitemap-robots', e, `404 NL + RO built + noindex; sitemap = ${locs.length} built pages with hreflang pairs, ${dated} with a git lastmod; robots blocks /wa /api/ /admin /review`);
     if (dated < locs.length) warn('sitemap-lastmod', `${locs.length - dated} sitemap URLs without lastmod (no git history for the page) — omitted, never guessed`);
     warn('404-status', 'real 404 / 410 / 301 statuses: `node scripts/routes.mjs` replays vercel.json locally; verify on the deployed URL too');
   }

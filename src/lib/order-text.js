@@ -37,6 +37,15 @@ export const CUSTOMER = {
     call: 'Bel', // §5.3
     whatsapp: 'WhatsApp', // §5.3
     waReady: (name, ref) => `Dag ${name}, uw bestelling ${ref} bij Slagerij John staat klaar. Tot straks!`,
+    // row 12d (D-78, lexicon §5.43): the mail at the last step, the status page at the last step, the shop's WhatsApp
+    reviewSubject: (ref) => `Bedankt voor uw bestelling ${ref}`,
+    reviewLine: 'Bedankt dat u bij Slagerij John bestelde. Smakelijk!',
+    reviewAsk: 'Hoe was het? Een beoordeling op Google helpt andere klanten kiezen. Schrijf gerust wat u gekocht hebt.',
+    reviewButton: 'Schrijf een beoordeling',
+    reviewOptOut: 'U krijgt deze e-mail één keer per bestelling. Liever niet? Vink bij uw volgende bestelling „Geen vraag om een beoordeling” aan.',
+    thanksPickup: 'Afgehaald. Bedankt en smakelijk!',
+    thanksDelivery: 'Geleverd. Bedankt en smakelijk!',
+    waReview: (name, link) => `Dag ${name}, bedankt voor uw bestelling bij Slagerij John en smakelijk. Wilt u anderen vertellen hoe het was? Laat een beoordeling achter op Google: ${link}`,
   },
   ro: {
     confirmStore: 'Primești un e-mail când confirmăm comanda și când e gata.',
@@ -56,8 +65,21 @@ export const CUSTOMER = {
     call: 'Sună', // §6 (§5.3)
     whatsapp: 'WhatsApp',
     waReady: (name, ref) => `Bună, ${name}! Comanda ta ${ref} de la Măcelăria John e gata. Te așteptăm.`,
+    // row 12d (lexicon §6 „Recenzii după comandă, 07.12”, tu)
+    reviewSubject: (ref) => `Mulțumim pentru comanda ${ref}`,
+    reviewLine: 'Mulțumim că ai comandat de la Măcelăria John. Poftă bună!',
+    reviewAsk: 'Cum a fost? O recenzie pe Google îi ajută pe alți clienți să aleagă. Poți scrie și ce ai cumpărat.',
+    reviewButton: 'Scrie o recenzie',
+    reviewOptOut: 'Primești acest e-mail o singură dată pentru fiecare comandă. Nu-l vrei? La comanda următoare, bifează „Fără cerere de recenzie”.',
+    thanksPickup: 'Ridicată. Mulțumim și poftă bună!',
+    thanksDelivery: 'Livrată. Mulțumim și poftă bună!',
+    waReview: (name, link) => `Bună, ${name}! Mulțumim pentru comanda de la Măcelăria John și poftă bună. Ne spui și altora cum a fost? Lasă o recenzie pe Google: ${link}`,
   },
 };
+
+/** row 12d: the review link of one place (`src`: mail · wa · status …), through /review (api/review.js, the 302 to
+ *  Google) on the host `base` — entity.json `url` in a mail or a WhatsApp text, '' on the site's own pages */
+export const reviewHref = (base, src) => `${base}/review?src=${src}`;
 
 /** the shop's own Romanian screen (/admin), the step page (/admin/pas) and the three buttons in the shop's mail
  *  (lexicon §6 „Comenzi și pașii comenzii, 11.11”) */

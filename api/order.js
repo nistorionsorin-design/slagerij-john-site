@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
 import { readOrder, waText, dayLabel, money, lineText, addressLine, totalLabel } from '../src/lib/order-core.js';
 import { storeFor, claim, unclaim, sweep } from '../src/lib/order-store.js';
 import { signStep, signStatus } from '../src/lib/order-sign.js';
-import { CUSTOMER, SHOP, MAIL_STEPS } from '../src/lib/order-text.js';
+import { CUSTOMER, SHOP, MAIL_STEPS, reviewHref } from '../src/lib/order-text.js';
 
 /** test doubles (scripts/admin-test.mjs only): the store, the clock */
 export const hooks = { store: null, now: null };
@@ -242,6 +242,33 @@ export function stepMail(rec, which, statusHref, hours) {
   };
 }
 
+/** Row 12d (lexicon §5.43 / §6, D-78; the look: row 12d (j) 4, design/review-invite-variants.html A): the customer's mail
+ *  at the last step (ridicată / livrată), in the order's language — the ref, the line in a mail-safe serif, a card with five
+ *  stars as text characters (they show with images off), the ask and a bulletproof pill to /review?src=mail on the shop's
+ *  own host, then the §5.20 foot without the payment line and the art. VI.53 line, the opt-out line, the credit. */
+export function reviewMail(rec, hours) {
+  const t = T[rec.locale];
+  const c = CUSTOMER[rec.locale];
+  const href = reviewHref(entity.url, 'mail');
+  const foot = footOf(rec, t, hours).slice(2);
+  return {
+    subject: c.reviewSubject(rec.ref),
+    replyTo: entity.email,
+    text: [rec.ref, '', c.reviewLine, '', c.reviewAsk, `${c.reviewButton}: ${href}`, '', ...foot, '', c.reviewOptOut, '', t.madeBy, 'dg-advisory.net'].join('\n'),
+    html:
+      `<div style="font-family:Arial,sans-serif;color:#1A1511">` +
+      `<p style="margin:0 0 12px;font-size:17px;font-weight:700">${esc(rec.ref)}</p>` +
+      `<p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.25">${esc(c.reviewLine)}</p>` +
+      `<table role="presentation" style="border-collapse:separate;width:100%;max-width:520px;margin:20px 0 0"><tr><td style="padding:20px;background:#FBF7EE;border:1px solid #D9CDB8;border-radius:16px">` +
+      `<p style="margin:0;font-size:22px;line-height:1;letter-spacing:3px;color:#E8B429" aria-hidden="true">★★★★★</p>` +
+      `<p style="margin:10px 0 0;font-size:15px;line-height:1.5">${esc(c.reviewAsk)}</p>` +
+      `<p style="margin:16px 0 0"><a href="${esc(href)}" style="display:inline-block;padding:14px 24px;border-radius:999px;background:#F2C12E;color:#1A1511;font-weight:700;text-decoration:none">${esc(c.reviewButton)}</a></p>` +
+      `</td></tr></table>` +
+      `<p style="margin:22px 0 0;font-size:13px;line-height:1.5;color:#5E534A">${foot.map(esc).join('<br>')}</p>` +
+      `<p style="margin:12px 0 0;font-size:12px;line-height:1.5;color:#5E534A">${esc(c.reviewOptOut)}</p>${madeByBlock(t.madeBy)}</div>`,
+  };
+}
+
 /** Row 12: the signed links of a stored order — the three step buttons (30 days) and the customer's status page. On the
  *  production deployment they name the shop's own host (entity.json url), elsewhere the request's origin. */
 export function linksFor(env, origin, ref, now = Date.now()) {
@@ -273,6 +300,8 @@ const kept = (o) => {
     slip: [...o.lines.map((l) => lineText(l, o.locale)), ...o.requests.map((r) => `„${r}”`)],
     totalLabel: totalLabel(o, { tbc: t.unknownPrice, inStore: t.inStore }),
     quote: o.quote,
+    // row 12d: the customer ticked „Geen vraag om een beoordeling” — kept only when ticked; no mail and no screen shows it
+    ...(o.noReview ? { noReview: true } : {}),
   };
 };
 
@@ -327,6 +356,7 @@ function fromForm(f) {
     remarks: f.get('remarks'),
     address: { street: f.get('street'), nr: f.get('nr'), postcode: f.get('postcode'), place: f.get('place') },
     website: f.get('website'),
+    noReview: f.get('noReview'),
   };
 }
 

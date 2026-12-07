@@ -1,9 +1,14 @@
 ---
-// Reviews block (D-10, U-14, BE-09) — stage 3, board Main „reviews”: the Google figure large (Fraunces 64), five stars,
+// Reviews block (D-10, U-14, BE-09) — stage 3, board Main „reviews”: the Google figure large (Fraunces), five stars,
 // the count, and the source line of lexicon §5.7 with the link to all reviews. Rating and count come from
 // reviews.json (filled server-side by the Places fetch; until then the placeholders show and the stars are outlines,
-// so nothing is claimed). No quotes, no aggregateRating (D-10). Desktop (derived): the same row, larger.
+// so nothing is claimed). No quotes, no aggregateRating (D-10).
+// Row 12d (j) 1, look A (D-81, design/review-invite-variants.html): the block is a card — figure + gold stars + count,
+// a hairline, the lead „Al bij ons gekocht?” (lexicon §5.43 / §6) and the yellow button to /review?src=site-reviews
+// (api/review.js: the 302 to Google's review box, counted), the source line under it. Desktop: three columns — figure ·
+// count + source · lead + button behind a vertical hairline. A real link: no pop-up, nothing moves. Stars decorative.
 import reviews from '../data/reviews.json';
+import StarIcon from './StarIcon.astro';
 import { homeT } from '../i18n/home';
 import type { Locale } from '../i18n/ui';
 
@@ -18,25 +23,45 @@ const filled = hasRating ? Math.round(Number(reviews.rating)) : 0;
 const star = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z';
 ---
 <section class="sec rev" aria-labelledby="rev-title" data-qa-section="reviews">
-  <div class="container rev__in">
-    <p class:list={['rev__fig', { 'rev__fig--ph': !hasRating }]} aria-hidden={hasRating ? 'true' : undefined}>{rating}</p>
-    <div class="rev__text">
-      <span class="rev__stars" role="img" aria-label={t.starsLabel(rating)}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill={i < filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d={star} /></svg>
-        ))}
-      </span>
-      <h2 class="rev__count" id="rev-title">{t.count(count)}</h2>
+  <div class="container">
+    <div class="rev__card">
+      <p class:list={['rev__fig', { 'rev__fig--ph': !hasRating }]} aria-hidden={hasRating ? 'true' : undefined}>{rating}</p>
+      <div class="rev__text">
+        <span class="rev__stars" role="img" aria-label={t.starsLabel(rating)}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill={i < filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d={star} /></svg>
+          ))}
+        </span>
+        <h2 class="rev__count" id="rev-title">{t.count(count)}</h2>
+      </div>
+      <div class="rev__ask">
+        <p class="rev__q">{t.ask}</p>
+        <a class="btn btn--primary btn--lg rev__btn" href={t.writeHref}><StarIcon />{t.write}</a>
+      </div>
       <p class="rev__source">{t.source} <a href={t.href} rel="noopener">{t.link}</a></p>
     </div>
   </div>
 </section>
 
 <style>
-  /* board Main: padding 30 20 10, grid auto 1fr, gap 16 */
+  /* board Main: padding 30 20 10 */
   .rev { padding: 30px 0 10px; }
-  .rev__in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+  /* the card (row 12d A): --card, 1 px --line, radius 18, the buttons' warm shadow; 22 / 20 on the phone. One DOM for
+     both layouts: the phone stacks figure + count, the ask, the source; the desktop sets them in three columns. */
+  .rev__card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'fig text' 'ask ask' 'src src';
+    column-gap: 16px;
+    align-items: center;
+    padding: 22px 20px 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 36px -30px rgba(123, 36, 32, 0.55);
+  }
   .rev__fig {
+    grid-area: fig;
     margin: 0;
     font-family: var(--f-display);
     font-weight: 500;
@@ -46,8 +71,8 @@ const star = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9
     font-variant-numeric: lining-nums;
   }
   .rev__fig--ph { font-size: 32px; }   /* the placeholder, not the figure: keeps the text column readable */
-  .rev__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .rev__stars { display: inline-flex; gap: 2px; color: var(--fg); }
+  .rev__text { grid-area: text; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .rev__stars { display: inline-flex; gap: 2px; color: var(--accent-deep); }
   .rev__count {
     margin: 0;
     font-family: var(--f-ui);
@@ -56,17 +81,52 @@ const star = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9
     line-height: 1.3;
     letter-spacing: 0;
   }
-  .rev__source { margin: 0; font-size: var(--fs-caption); line-height: 1.4; color: var(--muted); }
+  .rev__ask {
+    grid-area: ask;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .rev__q {
+    margin: 0;
+    font-family: var(--f-display);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.1;
+  }
+  .rev__btn { width: 100%; }
+  .rev__source { grid-area: src; margin: 10px 0 0; font-size: var(--fs-caption); line-height: 1.4; color: var(--muted); }
   .rev__source a { font-weight: 600; }
 
   @media (min-width: 960px) {
     .rev { padding-top: 80px; padding-bottom: 0; }
-    .rev__in { gap: 28px; }
-    .rev__text { max-width: 640px; }
-    .rev__fig { font-size: 112px; }
+    /* three columns: figure · count + source · lead + button behind a vertical hairline (32 / 36) */
+    .rev__card {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'fig text ask' 'fig src ask';
+      grid-template-rows: auto auto;
+      column-gap: 28px;
+      padding: 32px 36px;
+    }
+    .rev__fig { font-size: 104px; }
     .rev__fig--ph { font-size: 56px; }
+    .rev__text { align-self: end; }
     .rev__stars svg { width: 20px; height: 20px; }
     .rev__count { font-size: 18px; }
-    .rev__source { font-size: var(--fs-body); line-height: 1.5; }
+    .rev__source { align-self: start; margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; }
+    .rev__ask {
+      align-self: center;
+      align-items: flex-start;
+      margin: 0;
+      padding: 0 0 0 28px;
+      border-top: 0;
+      border-left: 1px solid var(--line);
+    }
+    .rev__q { font-size: 30px; }
+    .rev__btn { width: auto; }
   }
 </style>

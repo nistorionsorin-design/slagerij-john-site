@@ -25,6 +25,7 @@ import WaIcon from './WaIcon.astro';
 import LangSwitch from './LangSwitch.astro';
 import Stamp from './Stamp.astro';
 import OpenChip from './OpenChip.astro';
+import StarIcon from './StarIcon.astro';
 import { social } from '../lib/social';
 import { ui, menu, hero, footer, wa, routeHref, vatDisplay, type Locale } from '../i18n/ui';
 import { receptenT } from '../i18n/recepten';
@@ -176,7 +177,10 @@ const icons = {
         </ul>
         <div class="ffig">
           <Stamp variant="ink" class="foot__stamp foot__stamp--d">{stampText}</Stamp>
-          <p class="ffig__text"><span class="ffig__num">{reviewLine}</span> {f.reviewsSource}</p>
+          <div class="ffig__body">
+            <p class="ffig__text"><span class="ffig__num">{reviewLine}</span> {f.reviewsSource}</p>
+            <a class="btn btn--primary btn--sm ffig__btn" href={f.reviewHref}><StarIcon />{f.review}</a>
+          </div>
         </div>
       </div>
     </div>
@@ -387,6 +391,11 @@ const icons = {
   }
   .ffig__text { font-size: 13px; line-height: 1.5; color: var(--on-ink-muted); }
   .ffig__num { color: var(--on-ink); font-weight: 600; }
+  /* row 12d (j) 2, A (D-81): the yellow review button under the Google line — the figure becomes a column; btn--sm's
+     look, 48 px high (the row's target rule) */
+  .ffig__body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .ffig__body .ffig__text { margin: 0; }
+  .ffig__btn { min-height: var(--btn-h); }
 
   /* ---------- the signature ---------- */
   .foot__sign {

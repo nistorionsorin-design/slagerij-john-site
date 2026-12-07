@@ -101,4 +101,8 @@ const tabs = ['noua', 'confirmata', 'in-lucru', 'gata', 'done', 'all'] as const;
   .adm__list :global(.card--gone) { gap: 4px; }
   .adm__list :global(.card--gone .card__note) { font-weight: 600; }
   .adm__more { min-height: 1px; }
+  /* row 12d (j) 6: after „A fost ridicată” / „A fost livrată” — the saved line (the open-chip green, a token) and the
+     review WhatsApp as a full-width pill */
+  .adm__list :global(.card__ok) { margin: 0; color: var(--open); font-weight: 700; font-size: 16px; }
+  .adm__list :global(.card__review) { margin-top: 2px; }
 </style>

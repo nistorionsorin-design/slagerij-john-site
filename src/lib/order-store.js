@@ -20,6 +20,7 @@
 import { brussels } from './order-core.js';
 import { rank, nextOf } from './order-text.js';
 import { kept, DAYS_KEPT_BEFORE, pageOf, inPage } from './order-keep.js';
+import { reviewDue } from './order-review.js';
 
 export class Exists extends Error {}
 export class Conflict extends Error {}
@@ -326,7 +327,9 @@ export async function readOrder(store, ref) {
 // ——— the steps (docs/admin.md §3) ———
 /** Move an order to `to` (a later status only: a step link tapped twice, or after a later step, changes nothing), or one
  *  step `back` (Înapoi: the last step undone). The customer's mail of a step (confirmată, gata) is claimed in the same
- *  conditional write, once per order: a repeated tap — even after Înapoi — sends none. Then the card is put where it
+ *  conditional write, once per order: a repeated tap — even after Înapoi — sends none. Row 12d: the last step (ridicată
+ *  or livrată) claims the review mail the same way (`sent.review`), for an order received from REVIEW_FROM on whose
+ *  customer did not tick the box (order-review.js reviewDue). Then the card is put where it
  *  lies (place: a kept order picked up or delivered → its archive page; Înapoi from there → the index). Returns
  *  { rec, changed, mail, done } (done: the index's pages after the move; undefined if the card's write failed) or null
  *  (no such order). */
@@ -352,6 +355,10 @@ export async function step(store, ref, to, now = Date.now()) {
       if ((to === 'confirmata' || to === 'gata') && !rec.sent?.[to]) {
         rec.sent = { ...rec.sent, [to]: at };
         mail = to;
+      }
+      if ((to === 'ridicata' || to === 'livrata') && !rec.sent?.review && reviewDue(rec)) {
+        rec.sent = { ...rec.sent, review: at };
+        mail = 'review';
       }
     }
     rec.changedAt = at;

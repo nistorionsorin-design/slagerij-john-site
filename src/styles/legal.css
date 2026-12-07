@@ -21,6 +21,7 @@
 .lg-b__h2 { margin: 0; font-family: var(--f-ui); font-weight: 600; letter-spacing: 0.16em; }
 .lg-b__body { border-top: 1px solid var(--line); padding-top: 12px; }
 .lg-b__text { margin: 0; font-size: 15px; line-height: 1.55; max-width: 62ch; }
+.lg-b__more { margin-top: 0.8em; } /* row 12d: a block's second paragraph */
 .lg-b__list { list-style: none; margin: 0; padding: 0; max-width: 62ch; }
 .lg-b__list li { padding: 0 0 10px; font-size: 15px; line-height: 1.5; }
 .lg-b__list li + li { padding-top: 10px; border-top: 1px solid var(--line); }

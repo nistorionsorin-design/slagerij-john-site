@@ -249,6 +249,8 @@ function init(form: HTMLFormElement, d: Data, hours: unknown) {
     remarks: (form.elements.namedItem('remarks') as HTMLTextAreaElement).value,
     address: Object.fromEntries(addressFields.map((n) => [n, field(n)!.value])),
     website: field('website')!.value,
+    // row 12d: „Geen vraag om een beoordeling” ticked → the record keeps noReview (order-core.js readOrder)
+    noReview: field('noReview')!.checked,
   });
 
   // ── the slip, the WhatsApp text ──

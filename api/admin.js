@@ -17,14 +17,15 @@
 //                                    row 12c, D-72): its blob and its card; a second tap answers erased: false; no mail
 //   POST {op:'step', r, s, e, k}     the signed step link's button (/admin/pas) → that step, no password
 // Every POST: content-type application/json and the header x-admin: 1 (no cross-site form can send it) + the cookie
-// HttpOnly · Secure · SameSite=Strict, 30 days. The customer's mail of a step (confirmată, gata) goes once per order.
+// HttpOnly · Secure · SameSite=Strict, 30 days. The customer's mail of a step (confirmată, gata) goes once per order;
+// row 12d: so does the review mail at the last step (ridicată / livrată), for orders from REVIEW_FROM without the tick.
 // Secrets only as Vercel environment variables (D-26): ADMIN_PASS_HASH · ADMIN_SECRET · BLOB_READ_WRITE_TOKEN ·
 // CRON_SECRET (+ the order mails' RESEND_API_KEY · ORDER_MAIL_FROM). Without the store every op answers 503.
 import { readFileSync } from 'node:fs';
 import { storeFor, readIndex, readOrder, readPage, isPageKey, step, unsend, erase, sweep, loginClosed, loginFailed, loginPassed, nextOf } from '../src/lib/order-store.js';
 import { checkStep, checkSession, sessionValue, checkPass, addressKey, signStatus, SESSION_DAYS, DAY } from '../src/lib/order-sign.js';
 import { rank } from '../src/lib/order-text.js';
-import { stepMail, sendMail } from './order.js';
+import { stepMail, reviewMail, sendMail } from './order.js';
 
 const hours = JSON.parse(readFileSync(new URL('../src/data/hours.json', import.meta.url), 'utf8'));
 const entity = JSON.parse(readFileSync(new URL('../src/data/entity.json', import.meta.url), 'utf8'));
@@ -46,7 +47,8 @@ async function mailOf(env, store, origin, res) {
   const s = signStatus(env.ADMIN_SECRET, rec.ref);
   try {
     if (!env.RESEND_API_KEY || !env.ORDER_MAIL_FROM) throw new Error('mail not configured');
-    await sendMail(env, rec.email, stepMail(rec, res.mail, `${base}/bestelling?${new URLSearchParams(s)}`, hours));
+    // row 12d: the last step's claim is the review mail (order-store.js step, order.js reviewMail)
+    await sendMail(env, rec.email, res.mail === 'review' ? reviewMail(rec, hours) : stepMail(rec, res.mail, `${base}/bestelling?${new URLSearchParams(s)}`, hours));
     return true;
   } catch (e) {
     console.error('admin: step mail failed', rec.ref, res.mail, e.message);

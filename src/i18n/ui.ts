@@ -228,6 +228,9 @@ export const footer = {
     countPh: '[AANTAL]',
     /** §5.7, first sentence */
     reviewsSource: 'Beoordelingen komen rechtstreeks van Google en worden dagelijks bijgewerkt.',
+    /** row 12d, lexicon §5.43 „footer, the Google figure”: the button, through /review (api/review.js) */
+    review: 'Schrijf een beoordeling',
+    reviewHref: '/review?src=site-footer',
     toTop: 'Naar boven',
     /** §5.15 legal link names; NL slugs not in the lexicon yet (pages come at stage 10) */
     legal: [
@@ -271,6 +274,9 @@ export const footer = {
     countPh: '[NUMĂR]',
     /** §5.7 RO aid, first sentence */
     reviewsSource: 'Recenziile vin direct de la Google și se actualizează zilnic.',
+    /** row 12d, lexicon §6 „Recenzii după comandă, 07.12” */
+    review: 'Scrie o recenzie',
+    reviewHref: '/review?src=site-footer',
     toTop: 'Înapoi sus',
     /** §6 legal link names with their /ro slugs (07.10) */
     legal: [

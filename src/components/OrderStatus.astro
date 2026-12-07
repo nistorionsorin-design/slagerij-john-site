@@ -4,12 +4,17 @@
 // (Primită · În lucru · Gata) — and the pickup or delivery moment. Never the name, phone, e-mail or address: the page
 // shows what /api/bestelling returns, and that is the status and the moment only. Dutch in the HTML; a Romanian order
 // switches the page to its Romanian strings (src/scripts/order-status.ts). The §5.3 Bel · WhatsApp buttons below.
+// Row 12d (lexicon §5.43 / §6; the look (j) 3, D-81): picked up or delivered → the steps all on, a thank-you card (five
+// gold stars, „Afgehaald. Bedankt en smakelijk!”, the ask, the yellow button to /review?src=status) instead of the
+// moment, and „Bel” turns secondary so the page has one yellow action. Every order sees it (no opt-out to read here).
 import WaIcon from './WaIcon.astro';
+import StarIcon from './StarIcon.astro';
 import entity from '../data/entity.json';
-import { CUSTOMER } from '../lib/order-text.js';
+import { CUSTOMER, reviewHref } from '../lib/order-text.js';
 import { wa } from '../i18n/ui';
 
 const t = CUSTOMER.nl;
+const star = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z';
 ---
 <main class="ost" id="main">
   <h1 class="ost__title" data-title>{t.track}</h1>
@@ -17,6 +22,14 @@ const t = CUSTOMER.nl;
     {t.steps.map((s) => <li class="ost__step"><span class="ost__dot" aria-hidden="true"></span><span data-step-label>{s}</span></li>)}
   </ol>
   <p class="ost__moment" data-moment hidden></p>
+  <section class="ost__thanks" data-thanks aria-labelledby="ost-thanks" hidden>
+    <span class="ost__stars" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map(() => <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d={star} /></svg>)}
+    </span>
+    <h2 class="ost__thanks-h" id="ost-thanks" data-thanks-line>{t.thanksPickup}</h2>
+    <p class="ost__thanks-p" data-thanks-ask>{t.reviewAsk}</p>
+    <a class="btn btn--primary btn--lg btn--block" href={reviewHref('', 'status')} data-review><StarIcon /><span data-review-label>{t.reviewButton}</span></a>
+  </section>
   <p class="ost__invalid" data-invalid hidden>{t.invalid}</p>
   <p class="ost__help" data-help>{t.help}</p>
   <p class="ost__acts">
@@ -40,6 +53,20 @@ const t = CUSTOMER.nl;
   .ost__step[data-on] .ost__dot { border-color: var(--open); background: var(--open); }
   .ost__step[aria-current='step'] { color: var(--fg); }
   .ost__moment { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: 22px; line-height: 1.2; }
+  /* row 12d (j) 3: the thank-you card — --card, radius 18, the buttons' warm shadow */
+  .ost__thanks {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px 20px 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 36px -30px rgba(123, 36, 32, 0.55);
+  }
+  .ost__stars { display: inline-flex; gap: 2px; color: var(--accent-deep); }
+  .ost__thanks-h { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: 26px; line-height: 1.1; }
+  .ost__thanks-p { margin: 0; font-size: 15px; line-height: 1.45; }
   .ost__invalid { margin: 0; font-size: 17px; }
   .ost__help { margin: 0; color: var(--muted); }
   .ost__acts { margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }

@@ -304,6 +304,9 @@ export function readOrder(input, { products, hours, delivery, menus }, at = new 
       email,
       remarks: cleanBlock(input.remarks, 600),
       address,
+      // row 12d (D-78, lexicon §5.43): the tick „Geen vraag om een beoordeling” — the page's JSON sends true, the
+      // no-script form its checkbox value „1”; anything else = no tick
+      noReview: input.noReview === true || input.noReview === '1',
     },
   };
 }

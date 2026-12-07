@@ -1,8 +1,10 @@
 // /api/bestelling — the customer's status page's data (row 12; D-70; docs/admin.md §3.5; lexicon §5.40 / §6). The link
 // in the customer's mails (/bestelling?r=…&k=…, signed with ADMIN_SECRET) is the permission: no login.
-//   GET ?r&k → { ref, locale, method, step (0 Ontvangen · 1 In bereiding · 2 Klaar), moment } — the status and the pickup
+//   GET ?r&k → { ref, locale, method, step (0 Ontvangen · 1 In bereiding · 2 Klaar), moment, done } — the status and the pickup
 //   or delivery moment only: never the name, phone, e-mail or address (docs/admin.md §3.5). A link that is not ours, or
 //   an order erased on request (or received before the switch day and gone after 90 days, row 12c) → 404 („Deze link is niet meer geldig”).
+//   Row 12d: `done` = picked up or delivered (the last step) → the page turns into the thank-you with the review button,
+//   for every order (lexicon §5.43).
 import { storeFor, readOrder } from '../src/lib/order-store.js';
 import { checkStatus } from '../src/lib/order-sign.js';
 import { dayLabel } from '../src/lib/order-core.js';
@@ -32,6 +34,7 @@ export default {
       method: rec.method,
       step: STEP[rec.status] ?? 0,
       moment: rec.method === 'delivery' ? c.momentDelivery(day, rec.time) : c.momentPickup(day, rec.time),
+      done: rec.status === 'ridicata' || rec.status === 'livrata',
     });
   },
 };

@@ -5,7 +5,13 @@
 // Row 12c: the list reads the store's index (the open orders) each minute; the tabs Ridicate and Toate add the archive
 // pages (kept orders picked up or delivered, src/lib/order-keep.js), one page at a time, newest first, as the list is
 // scrolled to its end. „Șterge comanda” (the customer's request) shows in the tab Toate only.
-import { SHOP, CUSTOMER, nextOf, rank } from '../lib/order-text.js';
+// Row 12d (lexicon §5.43 / §6; the look (j) 6, D-81): after „A fost ridicată” / „A fost livrată” the card answers with the
+// saved line („Salvat. Clientul a primit e-mailul.” when the review mail went, „Salvat.” otherwise) and „Scrie-i și pe
+// WhatsApp” as a full-width pill with the review text (the gata pattern: wa.me, she presses send on her own phone) — not
+// when the customer ticked „Geen vraag om een beoordeling”; the screen never names the tick. A picked-up or delivered
+// card's WhatsApp button carries the same text.
+import { SHOP, CUSTOMER, nextOf, rank, reviewHref } from '../lib/order-text.js';
+import { url as siteUrl } from '../data/entity.json';
 import { dayLabel, addressLine } from '../lib/order-core.js';
 import { isDone, inPage, pageOf } from '../lib/order-keep.js';
 
@@ -27,6 +33,8 @@ type Card = {
   status: string;
   history: { to: string; at: string }[];
   receivedAt: string;
+  /** row 12d: the customer ticked the opt-out — only hides the review WhatsApp, never shown */
+  noReview?: true;
 };
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
@@ -56,6 +64,8 @@ let sort: 'new' | 'pickup' = 'new';
 /** the card whose erase question is open; the cards erased in this visit of the tab Toate (shown as the line after) */
 let asking: string | null = null;
 const erased = new Map<string, Card>();
+/** row 12d: the cards moved to picked up or delivered in this visit of the tab, and whether the review mail went */
+const finished = new Map<string, { o: Card; mailed: boolean }>();
 
 const post = (body: unknown) => fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': '1' }, body: JSON.stringify(body), credentials: 'same-origin' });
 const brussels = (iso: string) => {
@@ -111,6 +121,22 @@ function setDone(next: Record<string, number> | undefined, touched?: Card | null
     }
 }
 
+/** row 12d: the review text for WhatsApp (lexicon §5.43 / §6), the link on the shop's own host; '' for a ticked order */
+const waReviewText = (o: Card) => (o.noReview ? '' : CUSTOMER[o.locale].waReview(o.name, reviewHref(siteUrl, 'wa')));
+/** the saved line and the full-width review WhatsApp under a card that has just been picked up or delivered */
+function afterDone(li: HTMLElement, f: { o: Card; mailed: boolean }) {
+  const ok = el('p', 'card__ok', f.mailed ? SHOP.savedMailed : SHOP.saved);
+  ok.setAttribute('role', 'status');
+  li.append(ok);
+  const text = waReviewText(f.o);
+  if (!text) return;
+  const wa = el('a', 'btn btn--secondary btn--block card__review');
+  wa.append(waIcon.content.cloneNode(true), document.createTextNode(SHOP.writeWa));
+  wa.setAttribute('href', `https://wa.me/${intl(f.o.phone)}?text=${encodeURIComponent(text)}`);
+  wa.setAttribute('rel', 'noopener');
+  li.append(wa);
+}
+
 function show(view: 'login' | 'board', msg = '') {
   login.hidden = view !== 'login';
   board.hidden = view !== 'board';
@@ -138,9 +164,12 @@ function cardOf(o: Card) {
   const tel = el('a', 'btn btn--secondary btn--sm', SHOP.call);
   tel.setAttribute('href', `tel:${o.phone.replace(/[^\d+]/g, '')}`);
   const wa = el('a', 'btn btn--secondary btn--sm');
-  wa.append(waIcon.content.cloneNode(true), document.createTextNode(o.status === 'gata' ? SHOP.writeWa : SHOP.whatsapp));
-  // at „gata” the ready text is filled in (docs/admin.md §3.4); she presses send on her own phone
-  wa.setAttribute('href', `https://wa.me/${intl(o.phone)}${o.status === 'gata' ? `?text=${encodeURIComponent(CUSTOMER[o.locale].waReady(o.name, o.ref))}` : ''}`);
+  // at „gata” the ready text is filled in (docs/admin.md §3.4); she presses send on her own phone. Row 12d: picked up or
+  // delivered → the review text (the full-width pill under a card just moved carries it instead)
+  const fin = finished.get(o.ref);
+  const text = o.status === 'gata' ? CUSTOMER[o.locale].waReady(o.name, o.ref) : isDone(o.status) && !fin ? waReviewText(o) : '';
+  wa.append(waIcon.content.cloneNode(true), document.createTextNode(text ? SHOP.writeWa : SHOP.whatsapp));
+  wa.setAttribute('href', `https://wa.me/${intl(o.phone)}${text ? `?text=${encodeURIComponent(text)}` : ''}`);
   wa.setAttribute('rel', 'noopener');
   acts.append(tel, wa);
   const next = nextOf(o.status, o.method);
@@ -157,6 +186,7 @@ function cardOf(o: Card) {
     acts.append(b);
   }
   li.append(acts);
+  if (fin) afterDone(li, fin);
   // the customer asked to be erased (the privacy page's right): in the tab Toate only, behind a question
   if (tab === 'all') {
     if (asking === o.ref) {
@@ -196,6 +226,17 @@ function goneOf(o: Card) {
   return li;
 }
 
+/** row 12d: a card just picked up or delivered that left the tab: its reference and name, the saved line, the WhatsApp */
+function finOf(o: Card) {
+  const li = el('li', 'card card--fin');
+  li.dataset.ref = o.ref;
+  const top = el('p', 'card__top');
+  top.append(el('span', '', o.ref), el('span', '', SHOP.tabs.done));
+  li.append(top, el('h2', 'card__name', o.name));
+  afterDone(li, finished.get(o.ref)!);
+  return li;
+}
+
 function draw() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
   const all = cards();
@@ -206,8 +247,10 @@ function draw() {
     c.textContent = id === 'all' || !n ? '' : String(n);
   }
   const gone = tab === 'all' ? [...erased.values()].filter((o) => !all.some((x) => x.ref === o.ref)) : [];
-  const shown = [...all.filter(inTab), ...gone].sort((a, b) => (sort === 'new' ? (a.receivedAt < b.receivedAt ? 1 : -1) : `${a.date} ${a.time}` < `${b.date} ${b.time}` ? -1 : 1));
-  listEl.replaceChildren(...shown.map((o) => (gone.includes(o) ? goneOf(o) : cardOf(o))));
+  const listed = [...all.filter(inTab), ...gone];
+  const fin = [...finished.values()].map((f) => f.o).filter((o) => !listed.some((x) => x.ref === o.ref));
+  const shown = [...listed, ...fin].sort((a, b) => (sort === 'new' ? (a.receivedAt < b.receivedAt ? 1 : -1) : `${a.date} ${a.time}` < `${b.date} ${b.time}` ? -1 : 1));
+  listEl.replaceChildren(...shown.map((o) => (gone.includes(o) ? goneOf(o) : fin.includes(o) ? finOf(o) : cardOf(o))));
   empty.hidden = !(tab === 'noua' && !shown.length);
   moreEl.hidden = !(archive() && keys().some((k) => !pages.has(k)));
   if (archive()) queueMicrotask(fill);
@@ -294,6 +337,7 @@ out.addEventListener('click', async () => {
   pages.clear();
   pagesAt.clear();
   erased.clear();
+  finished.clear();
   asking = null;
   wanted = 0;
   listEl.replaceChildren();
@@ -305,6 +349,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]'))
     tab = b.dataset.tab!;
     asking = null;
     erased.clear();
+    finished.clear();
     draw();
   });
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="adm-sort"]'))
@@ -347,6 +392,9 @@ listEl.addEventListener('click', async (ev) => {
     }
     put(data.order, data.order.ref);
     setDone(data.done, data.order);
+    // row 12d: the last step → the saved line and the review WhatsApp under the card until the tab is left; Înapoi drops them
+    if (op === 'next' && data.changed && isDone(data.order.status)) finished.set(ref, { o: data.order, mailed: !!data.mailed });
+    if (op === 'back') finished.delete(ref);
     draw();
     ensure();
   } catch {

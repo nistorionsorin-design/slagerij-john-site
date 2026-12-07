@@ -63,6 +63,10 @@ export const homeNl = {
     /** the shop's Maps profile (FACTS „Google Maps profile URL”, canonical form, 07.10) — an outbound link, no request */
     href: 'https://www.google.com/maps?cid=16864215184050152248',
     starsLabel: (rating: string) => `${rating} van 5`,
+    /** row 12d, lexicon §5.43 „Every page — Reviews block”, verbatim; the link goes through /review (api/review.js) */
+    ask: 'Al bij ons gekocht?',
+    write: 'Schrijf een beoordeling op Google',
+    writeHref: '/review?src=site-reviews',
   },
 
   /** photo loop „Bij ons” (D-11, boards Main + Raster) */
@@ -149,6 +153,10 @@ export const homeRo = {
     link: 'Vezi toate recenziile pe Google Maps.',
     href: 'https://www.google.com/maps?cid=16864215184050152248',
     starsLabel: (rating: string) => `${rating} din 5`,
+    /** row 12d, lexicon §6 „Recenzii după comandă, 07.12”, verbatim */
+    ask: 'Ai cumpărat deja de la noi?',
+    write: 'Scrie o recenzie pe Google',
+    writeHref: '/review?src=site-reviews',
   },
 
   loop: {

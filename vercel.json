@@ -76,6 +76,7 @@
   ],
   "rewrites": [
     { "source": "/wa", "destination": "/api/wa" },
+    { "source": "/review", "destination": "/api/review" },
     { "source": "/login", "destination": "/api/gone?code=410&lang=nl" },
     { "source": "/register", "destination": "/api/gone?code=410&lang=nl" },
     { "source": "/account", "destination": "/api/gone?code=410&lang=nl" },

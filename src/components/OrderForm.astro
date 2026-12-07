@@ -299,6 +299,12 @@ const previewEmpty = waText({ ref: '…', locale, method: 'pickup', date: '', ti
         <input type="checkbox" data-remember-check checked />
         <span>{t.details.remember}</span>
       </label>
+      {/* row 12d (lexicon §5.43 / §6, (j) 5): the review opt-out, unticked, right under „Mijn gegevens onthouden”; a real
+          form field, so the no-script send carries it too (api/order.js fromForm) */}
+      <label class="check">
+        <input type="checkbox" name="noReview" value="1" data-no-review />
+        <span>{t.details.noReview}</span>
+      </label>
       <p class="os__note">{t.details.privacy} <a href={t.details.privacyHref}>{t.details.privacyLink}</a>.</p>
     </section>
 

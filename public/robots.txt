@@ -2,5 +2,6 @@ User-agent: *
 Disallow: /wa
 Disallow: /api/
 Disallow: /admin
+Disallow: /review
 
 Sitemap: https://slagerij-john.be/sitemap-index.xml

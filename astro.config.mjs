@@ -14,10 +14,11 @@ import { fileURLToPath } from 'node:url';
 // request carries them, so a test can set them; a plain browser request has none of the first two → preview site_id.
 // Row 11b: /api/miss (the assistant's unanswered question; prints the row while the privacy line waits) and
 // /api/qa-digest (the weekly mail; 401 without CRON_SECRET, as on Vercel).
+// Row 12d: /review (the review link's 302 to Google + its row in review_clicks), as /wa.
 // Row 11c: /api/ask (the assistant's Claude layer). Its answer is a stream: the body is passed on chunk by chunk. The
 // functions read site/.env.local (git-ignored, D-26) the way Vercel hands them its environment variables — under the dev
 // server only, never a value printed; a variable already set in the shell wins.
-const apiRoutes = { '/api/order': 'api/order.js', '/api/wa': 'api/wa.js', '/wa': 'api/wa.js', '/api/gone': 'api/gone.js', '/api/hit': 'api/hit.js', '/api/miss': 'api/miss.js', '/api/qa-digest': 'api/qa-digest.js', '/api/ask': 'api/ask.js' };
+const apiRoutes = { '/api/order': 'api/order.js', '/api/wa': 'api/wa.js', '/wa': 'api/wa.js', '/api/gone': 'api/gone.js', '/api/hit': 'api/hit.js', '/api/miss': 'api/miss.js', '/api/qa-digest': 'api/qa-digest.js', '/api/ask': 'api/ask.js', '/api/review': 'api/review.js', '/review': 'api/review.js' };
 const devEnv = () => {
   let text = '';
   try {

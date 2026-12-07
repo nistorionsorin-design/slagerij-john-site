@@ -12,6 +12,7 @@
 import entity from '../data/entity.json';
 import { updatedOn } from '../lib/updated';
 import { KEEP_FROM } from '../lib/order-keep.js';
+import { REVIEW_FROM } from '../lib/order-review.js';
 import { KEEP_DAYS } from '../lib/assistant/misses.js';
 import { AI_LAYER } from '../lib/assistant/ai.js';
 
@@ -36,7 +37,8 @@ export const aiBlock = {
 const ai = (L: 'nl' | 'ro') => (AI_LAYER ? [aiBlock[L]] : []);
 
 export type Link = readonly [anchor: string, href: string];
-export interface LegalBlock { h2: string; text: string }
+/** `more`: a second paragraph under the same H2 (row 12d: the review mail under „Waarvoor wij ze gebruiken”) */
+export interface LegalBlock { h2: string; text: string; more?: string }
 export interface LegalPage {
   title: string;
   description: string;
@@ -71,6 +73,9 @@ const bylineRo = byline.ro(updatedOn('ro'));
 /** row 12c (D-72 A, lexicon §5.41): the privacy page changed on the switch day — its version line and byline carry that
  *  day (src/lib/updated.ts `since`), and the change note names it; the terms keep the site's date */
 const privacyDay = (L: 'nl' | 'ro') => updatedOn(L, KEEP_FROM);
+/** row 12d (D-78, lexicon §5.43 / §6): the page changed again on the push day (REVIEW_FROM, src/lib/order-review.js) —
+ *  the version line and byline carry that day, its own note names it; row 12c's note keeps its day */
+const reviewDay = (L: 'nl' | 'ro') => updatedOn(L, REVIEW_FROM);
 
 /** §5.26 Privacy */
 export const privacyNl: LegalPage = {
@@ -83,7 +88,8 @@ export const privacyNl: LegalPage = {
   lead: 'Deze website is van Slager John SComm, Bruggestraat 146A, 8750 Zwevezele, BE 1012.585.374. Met een vraag over uw gegevens mailt u naar info@slagerij-john.be of belt u 0466 18 64 57.',
   blocks: [
     { h2: 'Welke gegevens wij ontvangen', text: 'Alleen wat u op de bestelbon invult: uw naam, telefoonnummer, e-mailadres, eventueel uw opmerkingen en, bij levering, uw adres. Geen account, geen nieuwsbrief.' },
-    { h2: 'Waarvoor wij ze gebruiken', text: 'Om uw bestelling klaar te maken en te bevestigen: u krijgt een bevestiging per e-mail, de winkel krijgt dezelfde bestelling. De grondslag is de overeenkomst tussen ons (art. 6, lid 1, b AVG). Wij gebruiken uw gegevens niet voor reclame en verkopen ze niet.' },
+    /** row 12d, lexicon §5.43: the review mail, a new paragraph after the first (D-81: the owners' yes, Dan 07.12) */
+    { h2: 'Waarvoor wij ze gebruiken', text: 'Om uw bestelling klaar te maken en te bevestigen: u krijgt een bevestiging per e-mail, de winkel krijgt dezelfde bestelling. De grondslag is de overeenkomst tussen ons (art. 6, lid 1, b AVG). Wij gebruiken uw gegevens niet voor reclame en verkopen ze niet.', more: 'Na uw bestelling sturen wij u één e-mail met de vraag om een beoordeling op Google. Dat doen wij omdat beoordelingen een kleine zaak helpen (gerechtvaardigd belang, art. 6, lid 1, f AVG). Wilt u die e-mail niet, vink dan „Geen vraag om een beoordeling” aan op de bestelbon.' },
     /** §5.41 the orders sentence (D-72 A, 12.11); the D-62 sentence about the assistant's questions follows unchanged */
     { h2: 'Hoelang wij ze bewaren', text: withMiss('Uw bestelling bewaren wij in ons bestellingenoverzicht tot u ons vraagt ze te wissen. Zo vinden wij uw vorige bestellingen terug. Wissen kan altijd: mail naar info@slagerij-john.be of bel 0466 18 64 57. Boekhoudkundige stukken bewaren wij zolang de wet dat vraagt.', 'nl') },
     { h2: 'Wie ze nog ziet', text: 'De website draait bij Vercel Inc.; de bestelfunctie draait in Frankfurt (EU). De bevestigingsmail vertrekt via een e-maildienst (Resend). Die leveranciers verwerken de gegevens alleen in onze opdracht en gebruiken ze niet voor zichzelf.' },
@@ -95,10 +101,13 @@ export const privacyNl: LegalPage = {
     { h2: 'Google en de kaart', text: 'De Google-score op de site lezen wij op onze server; uw browser stuurt niets naar Google. De kaart op de contactpagina is een afbeelding op onze eigen server.' },
     { h2: 'Uw rechten', text: 'U kunt altijd vragen welke gegevens wij van u hebben, ze laten verbeteren of wissen. Mail naar info@slagerij-john.be; wij antwoorden binnen 30 dagen. Een klacht kunt u indienen bij de Gegevensbeschermingsautoriteit, Drukpersstraat 35, 1000 Brussel, www.gegevensbeschermingsautoriteit.be.' },
   ],
-  closing: `Versie van ${privacyDay('nl')}. Verandert er iets, dan schrijven wij hier wat en wanneer.`,
-  /** §5.41 the change note, {DATUM} = the switch day */
-  notes: [`${privacyDay('nl')}: bestellingen bewaren wij voortaan tot u ons vraagt ze te wissen; vroeger was dat 90 dagen. Bestellingen van vóór die datum wissen wij na 90 dagen, zoals beloofd.`],
-  byline: byline.nl(privacyDay('nl')),
+  closing: `Versie van ${reviewDay('nl')}. Verandert er iets, dan schrijven wij hier wat en wanneer.`,
+  /** §5.41 the change note, {DATUM} = the switch day; §5.43 the review mail's note, {datum} = the push day (row 12d) */
+  notes: [
+    `${privacyDay('nl')}: bestellingen bewaren wij voortaan tot u ons vraagt ze te wissen; vroeger was dat 90 dagen. Bestellingen van vóór die datum wissen wij na 90 dagen, zoals beloofd.`,
+    `${reviewDay('nl')}: één e-mail na uw bestelling, met de vraag om een beoordeling.`,
+  ],
+  byline: byline.nl(reviewDay('nl')),
   /** §5.26: de bestelbon · de contactpagina · Allergenen — the text names no „Allergenen” (the footer links it) */
   links: [['de bestelbon', '/bestellen'], ['de contactpagina', '/contact'], ['Allergenen', '/allergenen']],
   crumbs: { home: 'Home', page: 'Privacy' },
@@ -115,7 +124,8 @@ export const privacyRo: LegalPage = {
   lead: 'Site-ul slagerij-john.be aparține Slager John SComm, Bruggestraat 146A, 8750 Zwevezele, BE 1012.585.374. Pentru orice întrebare despre datele dumneavoastră scrieți la info@slagerij-john.be sau sunați la 0466 18 64 57.',
   blocks: [
     { h2: 'Ce date primim', text: 'Doar ce completați în bonul de comandă: numele, telefonul, adresa de e-mail, eventual observațiile și, pentru livrare, adresa. Nu cerem cont, nu trimitem newsletter.' },
-    { h2: 'La ce le folosim', text: 'Pentru a pregăti și a confirma comanda dumneavoastră: primiți o confirmare pe e-mail, iar magazinul primește aceeași comandă. Temeiul este contractul dintre noi (art. 6 alin. 1 lit. b GDPR). Nu le folosim pentru reclamă și nu le vindem.' },
+    /** row 12d, lexicon §6 „Recenzii după comandă, 07.12” (dumneavoastră, D4) */
+    { h2: 'La ce le folosim', text: 'Pentru a pregăti și a confirma comanda dumneavoastră: primiți o confirmare pe e-mail, iar magazinul primește aceeași comandă. Temeiul este contractul dintre noi (art. 6 alin. 1 lit. b GDPR). Nu le folosim pentru reclamă și nu le vindem.', more: 'După comandă vă trimitem un singur e-mail prin care vă rugăm să lăsați o recenzie pe Google. O facem pentru că recenziile ajută o afacere mică (interes legitim, art. 6 alin. 1 lit. f GDPR). Dacă nu doriți acest e-mail, bifați „Fără cerere de recenzie” pe bonul de comandă.' },
     /** §5.41 the orders sentence (D-72 A, 12.11), dumneavoastră (D4) */
     { h2: 'Cât le păstrăm', text: withMiss('Comanda dumneavoastră rămâne în evidența noastră de comenzi până când ne cereți să o ștergem. Așa găsim comenzile dumneavoastră anterioare. O ștergem oricând la cerere: scrieți la info@slagerij-john.be sau sunați la 0466 18 64 57. Documentele contabile se păstrează cât cere legea.', 'ro') },
     { h2: 'Cine le mai vede', text: 'Site-ul este găzduit la Vercel Inc.; funcția de comandă rulează în Frankfurt (UE). E-mailul de confirmare pleacă printr-un serviciu de e-mail (Resend). Acești furnizori prelucrează datele doar în numele nostru și nu le folosesc pentru ei.' },
@@ -126,10 +136,13 @@ export const privacyRo: LegalPage = {
     { h2: 'Google și harta', text: 'Nota Google de pe site o citim noi, de pe serverul nostru; browserul dumneavoastră nu trimite nimic la Google. Harta de pe pagina Contact este o imagine de pe serverul nostru.' },
     { h2: 'Drepturile dumneavoastră', text: 'Puteți cere oricând ce date avem despre dumneavoastră, corectarea sau ștergerea lor. Scrieți la info@slagerij-john.be; răspundem în 30 de zile. Puteți depune o plângere la Autoritatea pentru Protecția Datelor, Drukpersstraat 35, 1000 Bruxelles, www.gegevensbeschermingsautoriteit.be.' },
   ],
-  closing: `Versiunea din ${privacyDay('ro')}. Dacă schimbăm ceva, scriem aici ce și când.`,
-  /** §5.41 the change note, {DATA} = the switch day */
-  notes: [`${privacyDay('ro')}: păstrăm comenzile până când ne cereți să le ștergem; înainte le păstram 90 de zile. Comenzile primite înainte de această dată se șterg după 90 de zile, cum am promis.`],
-  byline: byline.ro(privacyDay('ro')),
+  closing: `Versiunea din ${reviewDay('ro')}. Dacă schimbăm ceva, scriem aici ce și când.`,
+  /** §5.41 the change note, {DATA} = the switch day; §6 the review mail's note, {data} = the push day (row 12d) */
+  notes: [
+    `${privacyDay('ro')}: păstrăm comenzile până când ne cereți să le ștergem; înainte le păstram 90 de zile. Comenzile primite înainte de această dată se șterg după 90 de zile, cum am promis.`,
+    `${reviewDay('ro')}: un singur e-mail după comandă, cu rugămintea de a lăsa o recenzie.`,
+  ],
+  byline: byline.ro(reviewDay('ro')),
   links: [['bonul de comandă', '/ro/comanda'], ['pagina Contact', '/ro/contact'], ['Alergeni', '/ro/alergeni']],
   crumbs: { home: 'Acasă', page: 'Confidențialitate' },
 };

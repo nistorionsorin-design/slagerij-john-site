@@ -96,6 +96,8 @@ export const bestellenNl = {
     postcode: 'Postcode',
     place: 'Gemeente',
     remember: 'Mijn gegevens onthouden op dit toestel',
+    /** row 12d, lexicon §5.43 „Order form”: the opt-out box, unticked (D-78) */
+    noReview: 'Geen vraag om een beoordeling',
     /** §5.15 form basics */
     required: 'Verplicht veld',
     /** §5.20 privacy line (order-flow §5, GDPR art. 13); its last two words link to the privacy page. §5.41 (row 12c,
@@ -252,6 +254,8 @@ export const bestellenRo = {
     postcode: 'Cod poștal',
     place: 'Localitatea',
     remember: 'Ține minte datele mele pe acest dispozitiv',
+    /** row 12d, lexicon §6 „Recenzii după comandă, 07.12” */
+    noReview: 'Fără cerere de recenzie',
     required: 'Câmp obligatoriu',
     /** §6 privacy line; its last words link to the privacy page (§6 legal link, stage 10). §5.41 (row 12c, D-72 A) */
     privacy: 'Datele tale le folosim doar pentru comanda ta și le păstrăm până ne ceri să le ștergem. Fără cont, fără newsletter. Mai mult în',

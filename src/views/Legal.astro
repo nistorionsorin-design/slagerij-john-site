@@ -24,7 +24,11 @@ const brand = locale === 'ro' ? 'Măcelăria John' : 'Slagerij John';
 const used = new Set<string>();
 const lead = t.lead ? linkify(t.lead, t.links, used) : null;
 // row 15 (§5.30): the Eindejaarsmenu block's [DATUM] / [DATA] = menus.json's deadline (the closing line's stays, C-10)
-const blocks = t.blocks.map((b, i) => ({ ...b, id: `lg-${i + 1}`, parts: linkify(fillSeason(b.text, locale), t.links, used) }));
+const blocks = t.blocks.map((b, i) => {
+  const parts = linkify(fillSeason(b.text, locale), t.links, used);
+  // row 12d: a block's second paragraph (`more`), linked after the first
+  return { ...b, id: `lg-${i + 1}`, parts, more: b.more ? linkify(b.more, t.links, used) : null };
+});
 
 const jsonld = [
   {
@@ -59,6 +63,7 @@ const jsonld = [
         <h2 class="eyebrow lg-b__h2" id={b.id}>{b.h2}</h2>
         <div class="lg-b__body">
           <p class="lg-b__text">{b.parts.map((p) => (typeof p === 'string' ? p : <a href={p.href} rel={p.href.startsWith('http') ? 'noopener' : undefined}>{p.text}</a>))}</p>
+          {b.more && <p class="lg-b__text lg-b__more">{b.more.map((p) => (typeof p === 'string' ? p : <a href={p.href} rel={p.href.startsWith('http') ? 'noopener' : undefined}>{p.text}</a>))}</p>}
         </div>
       </section>
     ))}

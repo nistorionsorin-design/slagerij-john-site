@@ -21,6 +21,7 @@ for (const k of ['BLOB_READ_WRITE_TOKEN', 'RESEND_API_KEY', 'ORDER_MAIL_FROM', '
 const { memoryAdapter, sweep, parseRef, pathOf, pagePath, pageOf, INDEX, _flood } = await import('../src/lib/order-store.js');
 const { hashPass, newSecret, signStep, signStatus, sessionValue } = await import('../src/lib/order-sign.js');
 const { KEEP_FROM } = await import('../src/lib/order-keep.js');
+const { reviewDue } = await import('../src/lib/order-review.js');
 const { daysFor } = await import('../src/lib/order-core.js');
 const data = (f) => JSON.parse(readFileSync(join(root, 'src/data', f), 'utf8'));
 const hours = data('hours.json');
@@ -307,17 +308,25 @@ const blobOf = (ref) => store.map.get(pathOf(parseRef(ref).year, parseRef(ref).n
   if (back.order?.status !== 'in-lucru') why.push(`Înapoi → ${back.order?.status}`);
   const again = await body(await adminPost({ op: 'next', ref: ref1 }, { cookie }));
   if (again.order?.status !== 'gata' || again.mailed || mails.length) why.push(`E gata after Înapoi → ${again.order?.status}, mailed ${again.mailed}, ${mails.length} mails`);
+  // row 12d: the last step sends the review mail once — for an order received from REVIEW_FROM on, without the tick
+  // (order-review.js reviewDue; scripts/review-test.mjs tests the dates and the tick on their own)
+  const due = reviewDue(JSON.parse(blobOf(ref1)));
   const done = await body(await adminPost({ op: 'next', ref: ref1 }, { cookie }));
-  if (done.order?.status !== 'ridicata' || mails.length) why.push(`A fost ridicată → ${done.order?.status}`);
+  const reviewMails = () => mails.filter((m) => /^Bedankt voor uw bestelling /.test(m.subject) || /^Mulțumim pentru comanda /.test(m.subject));
+  if (done.order?.status !== 'ridicata' || mails.length !== (due ? 1 : 0) || reviewMails().length !== mails.length || done.mailed !== due) why.push(`A fost ridicată → ${done.order?.status}, mailed ${done.mailed}, ${mails.length} mails (review mail due: ${due})`);
+  mails.length = 0;
   const end = await body(await adminPost({ op: 'next', ref: ref1 }, { cookie }));
-  if (end.changed) why.push('a step after ridicată');
+  if (end.changed || mails.length) why.push('a step after ridicată');
   // a delivery order ends „livrată”; its ready mail is the delivery line
   const del = await body(await post(orderApi, orderInput({ method: 'delivery' })));
   mails.length = 0;
   for (const s of ['confirmata', 'in-lucru', 'gata']) await adminPost({ op: 'step', ...signStep(SECRET, del.ref, s, clock) });
   if (!mails.some((m) => m.text.includes('Uw bestelling is klaar. Wij leveren ze '))) why.push('the delivery order\'s ready mail lacks its line');
+  mails.length = 0;
   const last = await body(await adminPost({ op: 'next', ref: del.ref }, { cookie }));
   if (last.order?.status !== 'livrata') why.push(`delivery → ${last.order?.status} (want livrata)`);
+  const delDue = reviewDue(JSON.parse(blobOf(del.ref)));
+  if (mails.length !== (delDue ? 1 : 0) || reviewMails().length !== mails.length) why.push(`A fost livrată → ${mails.length} mails (review mail due: ${delDue})`);
   // a step mail that does not go: „Salvat.” without „Clientul a primit e-mailul.”, and its claim freed
   const ro = await body(await post(orderApi, orderInput({ lang: 'ro' })));
   setEnv({ ADMIN_SECRET: SECRET, CRON_SECRET: CRON });
@@ -344,7 +353,9 @@ const blobOf = (ref) => store.map.get(pathOf(parseRef(ref).year, parseRef(ref).n
     if (r.status !== 200) why.push(`${c.ref} → ${r.status}`);
     for (const v of [full.name, full.phone, full.email, full.address?.street, full.address?.postcode, full.remarks].filter(Boolean)) if (text.includes(v)) why.push(`${c.ref}: the page's answer holds „${v}”`);
     const b = JSON.parse(text);
-    if (Object.keys(b).sort().join() !== 'locale,method,moment,ref,step') why.push(`${c.ref}: fields ${Object.keys(b)}`);
+    // row 12d: + done (picked up or delivered → the page's thank-you and review button)
+    if (Object.keys(b).sort().join() !== 'done,locale,method,moment,ref,step') why.push(`${c.ref}: fields ${Object.keys(b)}`);
+    if (b.done !== (full.status === 'ridicata' || full.status === 'livrata')) why.push(`${c.ref}: done ${b.done} at ${full.status}`);
   }
   const bad = await statusGet({ r: Object.keys(ix.orders)[0], k: 'x'.repeat(43) });
   if (bad.status !== 404) why.push(`a wrong k → ${bad.status}`);
@@ -684,12 +695,18 @@ const calls = {};
   const why = [];
   const robots = readFileSync(join(root, 'public/robots.txt'), 'utf8');
   if (!/^Disallow: \/admin$/m.test(robots)) why.push('robots.txt lost Disallow /admin');
-  const changed = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', 'public/robots.txt', 'api/hit.js'], { cwd: root, encoding: 'utf8' }).trim();
+  const changed = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', 'api/hit.js'], { cwd: root, encoding: 'utf8' }).trim();
   if (changed) why.push(`changed: ${changed}`);
+  // row 12d: robots.txt gains exactly one line, Disallow: /review (the review redirect, api/review.js); nothing else moves
+  const headRobots = execFileSync('git', ['show', 'HEAD:public/robots.txt'], { cwd: root, encoding: 'utf8' });
+  const lines = (t) => t.split(/\r?\n/);
+  const added = lines(robots).filter((l) => !lines(headRobots).includes(l));
+  const lost = lines(headRobots).filter((l) => !lines(robots).includes(l));
+  if (added.join('|') !== 'Disallow: /review' || lost.length) why.push(`robots.txt: added ${JSON.stringify(added)}, lost ${JSON.stringify(lost)} (want only „Disallow: /review” added)`);
   const diff = execFileSync('git', ['diff', 'HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }) + execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => f && /\.(js|mjs|ts|astro|json)$/.test(f)).map((f) => readFileSync(join(root, f), 'utf8')).join('\n');
   for (const [what, re] of [['an Anthropic key', /sk-ant-[a-z0-9_-]{8,}/i], ['a Resend key', /\bre_[A-Za-z0-9]{20,}/], ['a Blob token', /vercel_blob_rw_[A-Za-z0-9]{10,}/i], ['a scrypt hash', /scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9_-]{16,}\$[A-Za-z0-9_-]{32,}/], ['a key-like assignment', /(?:api[_-]?key|secret|token|password|passwd)["']?\s*[:=]\s*["'][A-Za-z0-9_\-+/=]{24,}["']/i]])
     if (re.test(diff)) why.push(`the diff holds ${what}`);
-  record('§6 robots and hit unchanged; no secret in the diff (the gate and the release gate: npm run gate, npm run gate -- --release)', why);
+  record('§6 robots (+ Disallow: /review, row 12d) and hit unchanged; no secret in the diff (the gate and the release gate: npm run gate, npm run gate -- --release)', why);
 }
 
 globalThis.fetch = realFetch;
