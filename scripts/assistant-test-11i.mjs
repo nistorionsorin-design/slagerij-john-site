@@ -3,7 +3,8 @@
 // (dist/assistant-index.json — what ships; --src: built from the source files):
 //   --local     the 12 local cases (the engine alone, the bank of docs/)
 //   --layer     il-01…il-03 on the LIVE API with the key of site/.env.local (api/ask.js run in this process)
-//   --double    il-04 (a model answer that names Claude and not DanGabriel Advisory: back once; twice → check:wording)
+//   --double    il-04 (a model answer that names Claude and not DanGabriel Advisory: back once; twice → repaired since
+//               row 11o: answered, fix:wording:maker, the bank's maker line — row 11p (3))
 //               and il-05 (a Romanian model answer that says „Slagerij John”: no check — the instructions only)
 //   --all       all of the above
 //   npm run build && node scripts/assistant-test-11i.mjs --all [--src] [--out result.json] [--v]
@@ -160,16 +161,18 @@ if (want('--double')) {
     results.push({ id: `il-04a.${lang}`, ok: !why.length, ...(why.length ? { why: why.join('; ') } : {}), via: t.via, calls: t.calls, retry: t.retry, shown: t.shown });
     console.log(`${why.length ? '✗' : '✓'} il-04a ${lang}: Claude without the maker → back once (${(t.first?.why ?? []).join(' | ').slice(0, 120)}) → „${t.shown.slice(0, 90)}”${why.length ? `  ← ${why.join('; ')}` : ''}`);
   }
-  // il-04 (b): twice → fallback, check:wording on the row
+  // il-04 (b): twice → since row 11o the maker is repaired, not a fallback (row 11p (3)): answered, fix:wording:maker on
+  // the row, the bank's site-made-by line in what is shown
+  const MAKER = JSON.parse(readFileSync(join(root, 'src/data/assistant-faq.json'), 'utf8')).entries.find((e) => e.id === 'site-made-by').a;
   for (const lang of ['nl', 'ro']) {
     const t = await run('il-04b', lang, lang === 'ro' ? 'ce ești?' : 'wat ben je?', [claudeOnly[lang]]);
     const why = [];
-    if (t.via !== 'fallback') why.push(`reply ${t.via} ≠ fallback`);
-    if (t.row?.p_why !== 'check:wording') why.push(`row why ${t.row?.p_why} ≠ check:wording`);
+    if (t.via !== 'model') why.push(`reply ${t.via} ≠ answered (model)`);
+    if (t.row?.p_why !== 'fix:wording:maker') why.push(`row why ${t.row?.p_why} ≠ fix:wording:maker`);
     if (t.calls !== 2) why.push(`${t.calls} model calls ≠ 2`);
-    if (!t.shown.includes('DanGabriel Advisory')) why.push(`the local answer lacks the maker: „${t.shown.slice(0, 100)}”`);
+    if (!t.shown.includes(MAKER[lang])) why.push(`the bank's maker line is not in the shown text: „${t.shown.slice(0, 140)}”`);
     results.push({ id: `il-04b.${lang}`, ok: !why.length, ...(why.length ? { why: why.join('; ') } : {}), via: t.via, row_why: t.row?.p_why ?? null, calls: t.calls, shown: t.shown });
-    console.log(`${why.length ? '✗' : '✓'} il-04b ${lang}: twice → ${t.via}, row why „${t.row?.p_why}”, the box's own answer „${t.shown.slice(0, 90)}”${why.length ? `  ← ${why.join('; ')}` : ''}`);
+    console.log(`${why.length ? '✗' : '✓'} il-04b ${lang}: twice → ${t.via}, row why „${t.row?.p_why}”, shown „${t.shown.slice(0, 140)}”${why.length ? `  ← ${why.join('; ')}` : ''}`);
   }
   // il-05: a Romanian answer that says „Slagerij John” (and names its maker) — no check: it stands
   {

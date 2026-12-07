@@ -804,11 +804,12 @@ const FORM = {
 const QUOTED = /„[^”“"]*[”“"]|“[^”]*”|"[^"]*"/g;
 const unquoted = (t) => String(t).replace(QUOTED, ' ');
 export const formCheck = (text, L) => (FORM[L]?.test(unquoted(text)) ? [L === 'ro' ? 'the Romanian answer must use tu (tu-form), never vă / dumneavoastră or the plural' : 'the Dutch answer must use u, never je / jij'] : []);
-// another language by its own small words — none of them a Dutch or Romanian word („is”, „we”, „me” are Dutch too),
+// another language by its own small words — none of them a Dutch or Romanian word („is”, „we”, „me” are Dutch too;
+// row 11p took out nl „of” = or, ro „are” = has, ro „le” = them: a Dutch answer with three „of” read as English),
 // the brand „Too Good To Go” left out (row 11c (c): English and French answered in their own language)
 const OTHER = {
-  en: new Set(['the', 'you', 'your', 'our', 'can', 'and', 'with', 'are', 'of', 'for', 'what', 'have', 'does', 'how', 'please', 'my', 'it', 'there', 'this', 'which', 'when', 'where', 'do']),
-  fr: new Set(['le', 'les', 'vous', 'avez', 'est', 'des', 'du', 'pour', 'que', 'quoi', 'je', 'nous', 'bonjour', 'merci', 'votre', 'quand', 'combien', 'une', 'pouvez', 'faites']),
+  en: new Set(['the', 'you', 'your', 'our', 'can', 'and', 'with', 'for', 'what', 'have', 'does', 'how', 'please', 'my', 'it', 'there', 'this', 'which', 'when', 'where', 'do']),
+  fr: new Set(['les', 'vous', 'avez', 'est', 'des', 'du', 'pour', 'que', 'quoi', 'je', 'nous', 'bonjour', 'merci', 'votre', 'quand', 'combien', 'une', 'pouvez', 'faites']),
 };
 const bare = (text) => kit.words(String(text).replace(/too\s*good\s*to\s*go/gi, ' '));
 /** en · fr when the text is surely in that language (at least `min` of its own small words), else null */
