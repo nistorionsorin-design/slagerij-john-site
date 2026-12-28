@@ -644,9 +644,9 @@
       "line": null,
       "price": null,
       "priceInStore": true,
-      "unit": "kg",
-      "step": 0.1,
-      "min": 0.1,
+      "unit": "stuk",
+      "step": 1,
+      "min": 1,
       "board": true
     },
     {
